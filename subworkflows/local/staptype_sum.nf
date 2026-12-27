@@ -20,17 +20,17 @@ process SUMMARY_STAPHYLOCOCCUS_TYPE {
     output_file="staph_types_consolidated.tsv"
 
     # --- MLST: columna 1 = archivo (ej. C2Sau001.scaffolds.fasta), columna 4 = ST ---
-    awk -F'\\t' '{ print $1 "\\t" $4 }' "${mlst_report}" \\
+    awk -F'\\t' '{ print \$1 "\\t" \$4 }' "${mlst_report}" \\
         | sort -k1,1 > mlst_extracted.tsv
 
     # --- Spatyper: columna 1 = ID, columna 4 = spa-type ---
     tail -n +2 "${spatyper_report}" \\
-        | awk -F'\\t' '{ print $1 "\\t" $4 }' \\
+        | awk -F'\\t' '{ print \$1 "\\t" \$4 }' \\
         | sort -k1,1 > spatyper_extracted.tsv
 
     # --- Agrvate: columna 1 = ID, columna 2 = agr group ---
     tail -n +2 "${agr_report}" \\
-        | awk -F'\\t' '{ print $1 "\\t" $3 }' \\
+        | awk -F'\\t' '{ print \$1 "\\t" \$3 }' \\
         | sort -k1,1 > agr_extracted.tsv
 
     # --- StaphopiaSCCmec: construye el string de resultado conservando el ID (columna 1) ---
