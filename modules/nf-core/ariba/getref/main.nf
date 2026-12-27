@@ -19,6 +19,10 @@ process ARIBA_GETREF {
 
     script:
     """
+    # Parchea la URL de VFDB en el paquete ariba: http -> https
+    ARIBA_PKG_FILE=\$(python3 -c "import ariba, os; print(os.path.join(os.path.dirname(ariba.__file__), 'ref_genes_getter.py'))")
+    sed -i "s|http://www.mgc.ac.cn|https://www.mgc.ac.cn|g" "\$ARIBA_PKG_FILE"
+
     # Download, format database, and tarball it
     ariba \\
         getref \\
