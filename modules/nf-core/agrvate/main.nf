@@ -26,6 +26,18 @@ process AGRVATE {
         $args \\
         -i $fasta
 
+    summary_file="${fasta.baseName}-results/${fasta.baseName}-summary.tab"
+    header=\$(head -n 1 "\$summary_file")
+
+    {
+        echo -e "Sample\\t\$header"
+        tail -n +2 "\$summary_file" | while IFS= read -r line; do
+            echo -e "${meta.id}\\t\$line"
+        done
+    } > "\${summary_file}.tmp"
+
+    mv "\${summary_file}.tmp" "\$summary_file"
+
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         agrvate: \$(echo \$(agrvate -v 2>&1) | sed 's/agrvate v//;')

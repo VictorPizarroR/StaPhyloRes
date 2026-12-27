@@ -19,37 +19,53 @@ process SUMMARY_STAPHYLOCOCCUS_TYPE {
 
     output_file="staph_types_consolidated.tsv"
 
-    agr_output_file="agr_group.tsv"
-    tail -n +2 "${agr_report}" | awk -F'\\t' '{print \$2}' > "\$agr_output_file"
+    # --- MLST: columna 1 = archivo (ej. C2Sau001.scaffolds.fasta), columna 4 = ST ---
+    awk -F'\\t' '{ print $1 "\\t" $4 }' "${mlst_report}" \\
+        | sort -k1,1 > mlst_extracted.tsv
 
-    mlst_output_file="mlst_extracted.tsv"
-    awk -F'\\t' '{print \$1 "\\t" \$4}' "${mlst_report}" > "\$mlst_output_file"
+    # --- Spatyper: columna 1 = ID, columna 4 = spa-type ---
+    tail -n +2 "${spatyper_report}" \\
+        | awk -F'\\t' '{ print $1 "\\t" $4 }' \\
+        | sort -k1,1 > spatyper_extracted.tsv
 
-    spatyper_output_file="spatyper.tsv"
-    tail -n +2 "${spatyper_report}" | awk -F'\\t' '{print \$4}' > "\$spatyper_output_file"
-    
-    staphopiasccmec_output="staphopiasccmec_corrected.tsv"
+    # --- Agrvate: columna 1 = ID, columna 2 = agr group ---
+    tail -n +2 "${agr_report}" \\
+        | awk -F'\\t' '{ print $1 "\\t" $3 }' \\
+        | sort -k1,1 > agr_extracted.tsv
+
+    # --- StaphopiaSCCmec: construye el string de resultado conservando el ID (columna 1) ---
     header=\$(head -n 1 "${staphopiasccmec_report}")
     IFS=\$'\\t' read -r -a columns <<< "\$header"
 
+
     extract_results() {
-        row=(\"\$@\")
+        row=("\$@")
         result=()
-        for i in \"\${!row[@]}\"; do
+        for i in "\${!row[@]}"; do
             if [[ "\${row[\$i]}" == "True" ]]; then
-                result+=(\"\${columns[\$i]}\")
+                result+=("\${columns[\$i]}")
             fi
         done
-        echo \"\${result[*]}\" | tr ' ' '-'
+        echo "\${result[*]}" | tr ' ' '-'
     }
 
+    > sccmec_extracted.tsv
     tail -n +2 "${staphopiasccmec_report}" | while IFS=\$'\\t' read -r -a row; do
+        id="\${row[0]}"
+        id="\${id%.*}"
         result=\$(extract_results "\${row[@]}")
-        echo -e "\$result" >> "\$staphopiasccmec_output"
+        echo -e "\${id}\\t\${result}" >> sccmec_extracted.tsv
     done
+    sort -k1,1 sccmec_extracted.tsv -o sccmec_extracted.tsv
+
+    # --- Join por ID de muestra ---
+    # -a1 -a2 conserva muestras que falten en algún reporte; -e NA rellena huecos
+    join -t\$'\\t' -a1 -a2 -e "NA" -o auto mlst_extracted.tsv spatyper_extracted.tsv \\
+        | join -t\$'\\t' -a1 -a2 -e "NA" -o auto - agr_extracted.tsv \\
+        | join -t\$'\\t' -a1 -a2 -e "NA" -o auto - sccmec_extracted.tsv \\
+        | sort -k1,1 > joined.tsv
 
     echo -e "Sample\\tmlst\\tspatyper\\tagr_group\\tscc_mec" > "\$output_file"
-    paste -d'\\t' "\$mlst_output_file" "\$spatyper_output_file" "\$agr_output_file" "\$staphopiasccmec_output" >> "\$output_file"
-    
+    cat joined.tsv >> "\$output_file"
     """
 }
