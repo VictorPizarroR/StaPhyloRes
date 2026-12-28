@@ -317,6 +317,13 @@
                     "description": "Validation of parameters in lenient more.",
                     "hidden": true,
                     "help_text": "Allows string values that are parseable as numbers or booleans. For further information see [JSONSchema docs](https://github.com/everit-org/json-schema#lenient-mode)."
+                },
+                "trace_report_suffix": {
+                    "type": "string",
+                    "description": "Suffix to add to the trace report filenames.",
+                    "help_text": "Por defecto, la fecha y hora de lanzamiento. Antes era una variable de nivel superior en nextflow.config, que el parser de configuración de Nextflow >= 25 ya no admite.",
+                    "fa_icon": "fas fa-clock",
+                    "hidden": true
                 }
             }
         }

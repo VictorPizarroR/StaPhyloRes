@@ -57,6 +57,12 @@ Bioinformática, Universidad Europea de Madrid) sobre la plantilla de
 
 ### `Changed`
 
+- `check_max()` se sustituye por `process.resourceLimits`, y la variable de
+  nivel superior `trace_timestamp` por el parámetro `trace_report_suffix`: el
+  parser de configuración de Nextflow >= 25 rechazaba ambas, de modo que el
+  pipeline no arrancaba con las versiones actuales de Nextflow. Esto eleva el
+  requisito mínimo a Nextflow 24.04.0, que es la versión que introdujo
+  `resourceLimits`, y la matriz de CI pasa de 23.04.0 a 24.04.0.
 - Recursos ajustados al coste real de cada paso sobre un genoma de ~2.8 Mb:
   ARIBA, Snippy, MASH_SCREEN, IQ-TREE y Gubbins dejan de ejecutarse con 2 CPU.
 - `errorStrategy 'ignore'` sale del código de los módulos y pasa a
@@ -112,6 +118,13 @@ Bioinformática, Universidad Europea de Madrid) sobre la plantilla de
 
 ### `Deprecated`
 
-- El plugin `nf-validation` está en desuso en favor de `nf-schema`, y
-  `check_max()` queda sustituido por `resourceLimits` a partir de Nextflow
-  24.04. La migración queda pendiente para una versión posterior.
+- El plugin `nf-validation` está en desuso en favor de `nf-schema`. La migración
+  queda pendiente para una versión posterior; a día de hoy sigue resolviéndose
+  correctamente.
+- `nextflow lint` (Nextflow >= 25) señala construcciones Groovy que el futuro
+  parser estricto no admitirá: `import` de nivel superior, bucles `for` clásicos,
+  `new JsonSlurper()` y el parámetro implícito `it` en closures. Están casi todas
+  en los subworkflows que aporta la plantilla de nf-core (`utils_nfcore_pipeline`,
+  `utils_nextflow_pipeline`, `fastq_trim_fastp_fastqc`) y en los módulos `multiqc`
+  y `prokka`. Hoy son solo avisos de lint: el runtime las ejecuta sin problema.
+  Se resolverán al actualizar la plantilla.
