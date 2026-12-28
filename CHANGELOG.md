@@ -121,8 +121,10 @@ Bioinformática, Universidad Europea de Madrid) sobre la plantilla de
 - El plugin `nf-validation` está en desuso en favor de `nf-schema`. La migración
   queda pendiente para una versión posterior; a día de hoy sigue resolviéndose
   correctamente.
-- `nextflow lint` (Nextflow >= 25) señala construcciones Groovy que el futuro
-  parser estricto no admitirá: `import` de nivel superior, bucles `for` clásicos,
+- La rama `edge` de Nextflow activa el parser estricto de ficheros `.nf` y el
+  pipeline todavía no pasa por él. El CI lo vigila en un job no bloqueante
+  (`forward compatibility`) en lugar de ignorarlo. `nextflow lint` señala las
+  construcciones Groovy afectadas: `import` de nivel superior, bucles `for` clásicos,
   `new JsonSlurper()` y el parámetro implícito `it` en closures. Están casi todas
   en los subworkflows que aporta la plantilla de nf-core (`utils_nfcore_pipeline`,
   `utils_nextflow_pipeline`, `fastq_trim_fastp_fastqc`) y en los módulos `multiqc`

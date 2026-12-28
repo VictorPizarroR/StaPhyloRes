@@ -38,7 +38,7 @@ jobs:
       - name: Install Nextflow
         uses: nf-core/setup-nextflow@v1
         with:
-          version: "latest-everything"
+          version: "24.10.5"
 
       - name: Resolve configuration
         run: nextflow config . -profile test,docker
@@ -55,8 +55,8 @@ jobs:
       fail-fast: false
       matrix:
         NXF_VER:
-          - "24.04.0"
-          - "latest-everything"
+          - "24.04.0"          # mínimo declarado en el manifest
+          - "24.10.5"          # última verificada de la serie 24.10
     steps:
       - name: Check out pipeline code
         uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4
@@ -102,3 +102,38 @@ jobs:
             ./results/pipeline_info
             .nextflow.log
           retention-days: 7
+
+  # Aviso temprano, no bloqueante. La rama `edge` de Nextflow activa el parser
+  # estricto de ficheros .nf, que todavía rechaza construcciones Groovy de la
+  # plantilla de nf-core que este pipeline arrastra: `import` de nivel superior
+  # en utils_nfcore_pipeline, bucles `for` clásicos en utils_nextflow_pipeline,
+  # `new JsonSlurper()` en fastq_trim_fastp_fastqc y cadenas con barras en los
+  # módulos multiqc y prokka. Resolverlo exige actualizar la plantilla completa,
+  # así que de momento este job informa pero no bloquea.
+  forward-compatibility:
+    name: Forward compatibility (Nextflow edge)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Check out pipeline code
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install Nextflow
+        uses: nf-core/setup-nextflow@v1
+        with:
+          version: "latest-everything"
+
+      - name: Resolve configuration
+        run: nextflow config . -profile test,docker
+
+      - name: Build workflow DAG (no tasks executed)
+        run: nextflow run . -profile test,docker --outdir ./results -preview
+
+      - name: Strict syntax check
+        run: nextflow lint . || true
