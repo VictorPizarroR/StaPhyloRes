@@ -10,15 +10,15 @@
 
 
 
-include { MLST					        } from '../../modules/nf-core/mlst/main'
-include { SPATYPER				        } from '../../modules/nf-core/spatyper/main'
-include { STAPHOPIASCCMEC		        } from '../../modules/nf-core/staphopiasccmec/main'
-include { AGRVATE                       } from '../../modules/nf-core/agrvate/main'
-include { SUMMARY_STAPHYLOCOCCUS_TYPE                                 } from '../../subworkflows/local/staptype_sum'
-include { CSVTK_CONCAT as SUMMARY_MLST                       } from '../../modules/nf-core/csvtk/concat/main'
-include { CSVTK_CONCAT as SUMMARY_SPATYPER                   } from '../../modules/nf-core/csvtk/concat/main'
-include { CSVTK_CONCAT as SUMMARY_SCCMEC                     } from '../../modules/nf-core/csvtk/concat/main'
-include { CSVTK_CONCAT as SUMMARY_AGRVATE                    } from '../../modules/nf-core/csvtk/concat/main'
+include { MLST					        } from '../../modules/local/mlst/main'
+include { SPATYPER				        } from '../../modules/local/spatyper/main'
+include { STAPHOPIASCCMEC		        } from '../../modules/local/staphopiasccmec/main'
+include { AGRVATE                       } from '../../modules/local/agrvate/main'
+include { SUMMARY_STAPHYLOCOCCUS_TYPE                                 } from '../../modules/local/summary_staphylococcus_type/main'
+include { CSVTK_CONCAT as SUMMARY_MLST                       } from '../../modules/local/csvtk/concat/main'
+include { CSVTK_CONCAT as SUMMARY_SPATYPER                   } from '../../modules/local/csvtk/concat/main'
+include { CSVTK_CONCAT as SUMMARY_SCCMEC                     } from '../../modules/local/csvtk/concat/main'
+include { CSVTK_CONCAT as SUMMARY_AGRVATE                    } from '../../modules/local/csvtk/concat/main'
 
 /*
 ========================================================================================
@@ -104,10 +104,29 @@ workflow STAPTYPES {
 
     // RUN Summary Consolidado
     SUMMARY_STAPHYLOCOCCUS_TYPE (
-        [ id:"staptypes-report" ],        
-        ch_agr, 
-        ch_mslt, 
+        [ id:"staptypes-report" ],
+        ch_agr,
+        ch_mslt,
         ch_spatyper,
         ch_sccmec
     )
+
+    ch_versions = ch_versions.mix(
+        MLST.out.versions.first(),
+        SPATYPER.out.versions.first(),
+        STAPHOPIASCCMEC.out.versions.first(),
+        AGRVATE.out.versions.first(),
+        SUMMARY_MLST.out.versions,
+        SUMMARY_SPATYPER.out.versions,
+        SUMMARY_SCCMEC.out.versions,
+        SUMMARY_AGRVATE.out.versions
+    )
+
+    emit:
+    consolidated = SUMMARY_STAPHYLOCOCCUS_TYPE.out.consolidated // channel: path(tsv)
+    mlst         = SUMMARY_MLST.out.csv                         // channel: [ val(meta), path(tsv) ]
+    spatyper     = SUMMARY_SPATYPER.out.csv                     // channel: [ val(meta), path(tsv) ]
+    sccmec       = SUMMARY_SCCMEC.out.csv                       // channel: [ val(meta), path(tsv) ]
+    agrvate      = SUMMARY_AGRVATE.out.csv                      // channel: [ val(meta), path(tsv) ]
+    versions     = ch_versions                                  // channel: [ path(versions.yml) ]
 }

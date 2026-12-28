@@ -42,6 +42,14 @@ The pipeline consists of the following steps:
 
 > **Note**: If you're new to Nextflow and nf-core, refer to [this page](https://nf-co.re/docs/usage/installation) for Nextflow setup.
 
+## Checking the Installation
+
+Before running your own data, verify the setup with the test profile. It pulls two *S. aureus* isolates from nf-core/test-datasets and runs the whole pipeline except the steps that download external databases:
+
+```bash
+nextflow run StaPhyloRes/ -profile test,docker --outdir test_run/
+```
+
 ## Data Preparation
 
 First, prepare a `samplesheet.csv` file with the R1 and R2 sequences in the following format:
@@ -50,7 +58,7 @@ First, prepare a `samplesheet.csv` file with the R1 and R2 sequences in the foll
 sample,fastq_1,fastq_2
 IDENTIFIER,XXXXXXX_XX_L002_R1_001.fastq.gz,XXXXXXX_XX_L002_R2_001.fastq.gz
 ```
-You can use the script included in the `resourses` folder to create this samplesheet:
+You can use the script included in the `resources` folder to create this samplesheet:
 
 ```bash
 ./Crear_CSV.bash inputdir/ samplesheet.csv
@@ -61,7 +69,7 @@ You can use the script included in the `resourses` folder to create this samples
 Create a **Conda** environment from the provided YML file:
 
 ```bash
-conda env create -f TFM-Resvirpredictor/resourses/resvirpredictor.yml --name env_name
+conda env create -f StaPhyloRes/resources/staphylores.yml --name env_name
 ```
 
 Then, activate the environment:
@@ -75,7 +83,7 @@ conda activate env_name
 ## **Basic Execution**
 
 ```bash
-nextflow run TFM-Resvirpredictor/ --input samplesheet.csv --outdir outdirpath/
+nextflow run StaPhyloRes/ --input samplesheet.csv --outdir outdirpath/
 ```
 
 This command will run the basic analysis, which includes:
@@ -95,13 +103,13 @@ This command will run the basic analysis, which includes:
 Run with Conda:
 
 ```bash
-nextflow run TFM-Resvirpredictor/ --input samplesheet.csv --outdir outdirpath/ -profile conda
+nextflow run StaPhyloRes/ --input samplesheet.csv --outdir outdirpath/ -profile conda
 ```
 
 #### **DOCKER**
 Run with Docker:
 ```bash
-nextflow run TFM-Resvirpredictor/ --input samplesheet.csv --outdir outdirpath/ -profile docker
+nextflow run StaPhyloRes/ --input samplesheet.csv --outdir outdirpath/ -profile docker
 ```
 
 ---
@@ -121,7 +129,7 @@ abricate --datadir
 2. Copy the `staph_vf.fasta` file:
 
 ```bash
-cp TFM-Resvirpredictor/resources/staph_vf.fasta /pathtobd/staph/sequences
+cp StaPhyloRes/resources/staph_vf.fasta /pathtobd/staph/sequences
 
 abricate --setupdb
 ```
@@ -129,7 +137,7 @@ abricate --setupdb
 3. Run the pipeline:
 
 ```bash
-nextflow run TFM-Resvirpredictor/ --input samplesheet.csv --outdir outdirpath/ --abricate_db true
+nextflow run StaPhyloRes/ --input samplesheet.csv --outdir outdirpath/ --abricate_db true
 ```
 
 ---
@@ -142,7 +150,7 @@ Download the reference database from [`here`](https://gembox.cbcb.umd.edu/mash/r
 Run the pipeline with the MASH reference:
 
 ```bash
-nextflow run TFM-Resvirpredictor/ --input samplesheet.csv --outdir outdirpath/ --phylogeny true --mash_reference pathtomashreference.msh
+nextflow run StaPhyloRes/ --input samplesheet.csv --outdir outdirpath/ --phylogeny true --mash_reference pathtomashreference.msh
 ```
 
 ---
@@ -173,7 +181,7 @@ nextflow run TFM-Resvirpredictor/ --input samplesheet.csv --outdir outdirpath/ -
 ### Opciones de Solicitud Máxima de Trabajos
 
 - `--max_cpus [integer]`: Maximum number of CPUs that can be requested for any individual job. [default: 16]
-- `--max_memory [string]`: Maximum amount of memory that can be requested for any individual job. [default: 12 GB]
+- `--max_memory [string]`: Maximum amount of memory that can be requested for any individual job. [default: 128 GB]
 - `--max_time [string]`: Maximum time that can be requested for any individual job. [default: 240 hours]
 
 ### Opciones Genéricas
@@ -184,11 +192,25 @@ nextflow run TFM-Resvirpredictor/ --input samplesheet.csv --outdir outdirpath/ -
 You can specify a custom work directory when running the pipeline using the `-work-dir` option.
 
 ```bash
-nextflow run TFM-Resvirpredictor/ --input samplesheet.csv --outdir outdirpath/ -work-dir /path/to/custom/workdir
+nextflow run StaPhyloRes/ --input samplesheet.csv --outdir outdirpath/ -work-dir /path/to/custom/workdir
 ```
 
 ## **Results**
-To see the results of a test run with a full-size dataset, check the [results](https://github.com/VictorPizarroR/StaPhyloRes/tree/master/results) folder on this page. 
+
+The output directory layout and the contents of each report are described in [`docs/output.md`](docs/output.md).
+
+```text
+<outdir>/
+├── qc/              # FastQC (raw and trimmed) and fastp
+├── assembly/        # Unicycler and QUAST
+├── annotation/      # Prokka
+├── resistance/      # Mykrobe, ARIBA, ABRicate and staramr
+├── virulence/       # ARIBA (VFDB) and ABRicate (VFDB, staph)
+├── typing/          # MLST, spa, SCCmec, agr and the consolidated staph_types_consolidated.tsv
+├── phylogeny/       # MASH, Snippy, IQ-TREE, Mashtree and Gubbins
+├── multiqc/         # Consolidated QC report
+└── pipeline_info/   # Execution traces and software versions
+```
 
 ## **Credits**
 

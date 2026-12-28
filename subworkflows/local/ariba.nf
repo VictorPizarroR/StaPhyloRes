@@ -8,10 +8,10 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { ARIBA_GETREF              } from '../../modules/nf-core/ariba/getref/main'
-include { ARIBA_RUN                 } from '../../modules/nf-core/ariba/run/main'
-include { CSVTK_CONCAT as SUMMARY_REPORT               } from '../../modules/nf-core/csvtk/concat/main'
-include { CSVTK_CONCAT as SUMMARY_ARIBA                } from '../../modules/nf-core/csvtk/concat/main'
+include { ARIBA_GETREF              } from '../../modules/local/ariba/getref/main'
+include { ARIBA_RUN                 } from '../../modules/local/ariba/run/main'
+include { CSVTK_CONCAT as SUMMARY_REPORT               } from '../../modules/local/csvtk/concat/main'
+include { CSVTK_CONCAT as SUMMARY_ARIBA                } from '../../modules/local/csvtk/concat/main'
 
 /*
 ========================================================================================
@@ -68,4 +68,14 @@ workflow ARIBA {
 
     SUMMARY_ARIBA(ch_merge_summary, 'csv', 'csv', '--lazy-quotes')
 
+    ch_versions = ch_versions.mix(
+        ARIBA_RUN.out.versions.first(),
+        SUMMARY_REPORT.out.versions,
+        SUMMARY_ARIBA.out.versions
+    )
+
+    emit:
+    report   = SUMMARY_REPORT.out.csv  // channel: [ val(meta), path(tsv) ]
+    summary  = SUMMARY_ARIBA.out.csv   // channel: [ val(meta), path(csv) ]
+    versions = ch_versions             // channel: [ path(versions.yml) ]
 }

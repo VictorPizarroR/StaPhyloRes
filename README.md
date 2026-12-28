@@ -39,6 +39,14 @@ Este trabajo forma parte del Trabajo de Fin de Máster del Máster Universitario
 
 > Nota: Si eres nuevo en Nextflow y nf-core, consulta [esta página](https://nf-co.re/docs/usage/installation) para configurar Nextflow. Asegúrate de [probar tu configuración](https://nf-co.re/docs/usage/introduction#how-to-run-a-pipeline) con  `-profile test` antes de ejecutar el pipeline con datos reales.
 
+### Comprobación de la Instalación
+
+Antes de lanzar datos propios, verifica la configuración con el perfil de prueba. Descarga dos aislados de *S. aureus* desde nf-core/test-datasets y ejecuta el pipeline completo salvo los pasos que descargan bases de datos externas:
+
+```bash
+nextflow run StaPhyloRes/ -profile test,docker --outdir prueba/
+```
+
 ### Preparación de los Datos
 
 Prepara una `samplesheet` con las secuencias `R1` y `R2`. El formato de la `samplesheet.csv` debe ser el siguiente:
@@ -61,7 +69,7 @@ Cada fila representa un par de archivos fastq (paired end).
 Crear un entorno de **Conda** a partir del archivo YML proporcionado:
 
 ```bash
-conda env create -f StaPhyloRes/resourses/resvirpredictor.yml --name env_name
+conda env create -f StaPhyloRes/resources/staphylores.yml --name env_name
 ```
 
 Activa el entorno:
@@ -133,7 +141,7 @@ ariba_local_dir/
 3. Ejecuta el pipeline indicando directorio local de Ariba:
 
 ```bash
-nextflow run StaPhyloRes/ --input samplesheet.csv --outdir outdirpath/ --ariba_bd_dir ariba_local_dir/
+nextflow run StaPhyloRes/ --input samplesheet.csv --outdir outdirpath/ --ariba_db_dir ariba_local_dir/
 ```
 
 ### Uso de una Base de Datos Personalizada
@@ -203,7 +211,7 @@ nextflow run StaPhyloRes/ --input samplesheet.csv --outdir outdirpath/ --phyloge
 ### Opciones de Solicitud Máxima de Trabajos
 
 - `--max_cpus [integer]`: Número máximo de CPUs que se pueden solicitar para cualquier trabajo individual. [default: 16]
-- `--max_memory [string]`: Cantidad máxima de memoria que se puede solicitar para cualquier trabajo individual. [default: 12.GB]
+- `--max_memory [string]`: Cantidad máxima de memoria que se puede solicitar para cualquier trabajo individual. [default: 128.GB]
 - `--max_time [string]`: Tiempo máximo que se puede solicitar para cualquier trabajo individual. [default: 240.h]
 
 ### Opciones Genéricas
@@ -219,7 +227,21 @@ nextflow run StaPhyloRes/ --input samplesheet.csv --outdir outdirpath/ -work-dir
 
 
 ## **Resultados**
-Para ver los resultados de una ejecución de prueba con un conjunto de datos de tamaño completo, consulta la carpeta [results](https://github.com/VictorPizarroR/StaPhyloRes/tree/master/results) contenida en esta pagina.
+
+La estructura del directorio de salida y el contenido de cada informe están descritos en [`docs/output.md`](docs/output.md).
+
+```text
+<outdir>/
+├── qc/              # FastQC (raw y trimadas) y fastp
+├── assembly/        # Unicycler y QUAST
+├── annotation/      # Prokka
+├── resistance/      # Mykrobe, ARIBA, ABRicate y staramr
+├── virulence/       # ARIBA (VFDB) y ABRicate (VFDB, staph)
+├── typing/          # MLST, spa, SCCmec, agr y el consolidado staph_types_consolidated.tsv
+├── phylogeny/       # MASH, Snippy, IQ-TREE, Mashtree y Gubbins
+├── multiqc/         # Informe consolidado de calidad
+└── pipeline_info/   # Trazas de ejecución y versiones de software
+```
 
 ## **Créditos**
 

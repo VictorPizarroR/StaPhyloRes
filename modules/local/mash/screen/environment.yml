@@ -1,0 +1,6 @@
+name: mash_screen
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - bioconda::mash=2.3

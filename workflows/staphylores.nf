@@ -1,26 +1,25 @@
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
 include { MULTIQC                                   } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap                          } from 'plugin/nf-validation'
-include { UNICYCLER				                    } from '../modules/nf-core/unicycler/main'
-include { QUAST					                    } from '../modules/nf-core/quast/main'
-include { STARAMR_SEARCH                            } from '../modules/nf-core/staramr/search/main'
-include { CSVTK_CONCAT as SUMMARY_STARAMR           } from '../modules/nf-core/csvtk/concat/main'
+include { UNICYCLER                                 } from '../modules/local/unicycler/main'
+include { QUAST                                     } from '../modules/nf-core/quast/main'
+include { STARAMR_SEARCH                            } from '../modules/local/staramr/search/main'
+include { CSVTK_CONCAT as SUMMARY_STARAMR           } from '../modules/local/csvtk/concat/main'
 include { PROKKA                                    } from '../modules/nf-core/prokka/main'
-include { MASH_DIST                                 } from '../modules/nf-core/mash/dist/main'
-include { SNIPPY_RUN			                    } from '../modules/nf-core/snippy/run/main'
-include { SNIPPY_CORE			                    } from '../modules/nf-core/snippy/core/main'
+include { SNIPPY_RUN                                } from '../modules/nf-core/snippy/run/main'
+include { SNIPPY_CORE                               } from '../modules/nf-core/snippy/core/main'
 include { MASHTREE                                  } from '../modules/nf-core/mashtree/main'
-include { IQTREE				                    } from '../modules/nf-core/iqtree/main'
-include { MYKROBE_PREDICT		                    } from '../modules/nf-core/mykrobe/predict/main'
-include { CSVTK_CONCAT as SUMMARY_MYKROBE           } from '../modules/nf-core/csvtk/concat/main'
-include { MASH_SCREEN                               } from '../modules/nf-core/mash/screen/main'
+include { IQTREE                                    } from '../modules/nf-core/iqtree/main'
+include { MYKROBE_PREDICT                           } from '../modules/nf-core/mykrobe/predict/main'
+include { CSVTK_CONCAT as SUMMARY_MYKROBE           } from '../modules/local/csvtk/concat/main'
+include { MASH_SCREEN                               } from '../modules/local/mash/screen/main'
 include { GUBBINS                                   } from '../modules/nf-core/gubbins/main'
-include { NCBIGENOMEDOWNLOAD                        } from '../modules/nf-core/ncbigenomedownload/main'
+include { NCBIGENOMEDOWNLOAD                        } from '../modules/local/ncbigenomedownload/main'
 include { FASTQ_TRIM_FASTP_FASTQC as PRE_PROCESS    } from '../subworkflows/nf-core/fastq_trim_fastp_fastqc/main'
 include { STAPTYPES as M_TYPING                     } from '../subworkflows/local/staptypes'
 include { ARIBA as AR_RESFINDER                     } from '../subworkflows/local/ariba'
@@ -30,15 +29,15 @@ include { ARIBA as AR_CARD                          } from '../subworkflows/loca
 include { ABRICATE as AB_VFDB                       } from '../subworkflows/local/abricate'
 include { ABRICATE as AB_STAPH                      } from '../subworkflows/local/abricate'
 include { ABRICATE as AB_RESFINDER                  } from '../subworkflows/local/abricate'
-include { GENOME_COMPLETE_MATCH                     } from '../subworkflows/local/search'
-include { GENOME_FILTER_MATCH                       } from '../subworkflows/local/search2'
+include { GENOME_COMPLETE_MATCH                     } from '../modules/local/genome_complete_match/main'
+include { GENOME_FILTER_MATCH                       } from '../modules/local/genome_filter_match/main'
 include { paramsSummaryMultiqc                      } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML                    } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText                    } from '../subworkflows/local/utils_nfcore_staphylores_pipeline'
 /*
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     RUN MAIN WORKFLOW
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
 workflow STAPHYLORES {
@@ -54,9 +53,15 @@ workflow STAPHYLORES {
     //
     // SUBWORKFLOW: Short reads QC and trim adapters
     //
-    ch_fastqc_raw_multiqc = Channel.empty()
+    ch_fastqc_raw_multiqc  = Channel.empty()
     ch_fastqc_trim_multiqc = Channel.empty()
-    ch_trim_json_multiqc = Channel.empty()
+    ch_trim_json_multiqc   = Channel.empty()
+
+    // Se inicializan aquí para que estén siempre definidos, también cuando se
+    // omite el ensamblado (--skip_unicycler).
+    ch_assembly_read       = Channel.empty()
+    ch_quast_multiqc       = Channel.empty()
+    ch_prokka_multiqc      = Channel.empty()
 
     PRE_PROCESS (
         ch_samplesheet,
@@ -85,6 +90,7 @@ workflow STAPHYLORES {
             ch_unicycler
         )
         ch_assembly_read    = UNICYCLER.out.scaffolds.dump(tag: 'Unicycler')
+        ch_versions         = ch_versions.mix(UNICYCLER.out.versions.first())
 
     // ANÁLISIS DE CALIDAD ENSAMBLADO
     // MODULE: Run Quast
@@ -99,6 +105,7 @@ workflow STAPHYLORES {
         [[:],[]]
     )
     ch_quast_multiqc = QUAST.out.tsv
+    ch_versions      = ch_versions.mix(QUAST.out.versions)
     }
     // ANOTACION
     // MODULE: Prokka
@@ -109,6 +116,8 @@ workflow STAPHYLORES {
         [],
         []
     )
+    ch_prokka_multiqc = PROKKA.out.txt
+    ch_versions       = ch_versions.mix(PROKKA.out.versions.first())
     }
     // PREDICCION DE RESISTENCIA
     // MODULE: Run Mykrobe
@@ -118,6 +127,7 @@ workflow STAPHYLORES {
             ch_trim_fastp,
             'staph'
         )
+        ch_versions = ch_versions.mix(MYKROBE_PREDICT.out.versions.first())
 
         MYKROBE_PREDICT.out.csv.collect{meta, csv -> csv}.map{ csv -> [[id:'mykrobe-report'], csv]}.set{ ch_merge_mykrobe }
 
@@ -127,6 +137,7 @@ workflow STAPHYLORES {
             'csv',
             ''
         )
+        ch_versions = ch_versions.mix(SUMMARY_MYKROBE.out.versions)
     }
     // BÚSQUEDA DE GENES DE RESISTENCIA/VIRULENCIA EN SECUENCIAS R1 & R2
     // SUBWORKFLOW: Obtener bases de datos Ariba, Run y Consolidar.
@@ -151,6 +162,13 @@ workflow STAPHYLORES {
             ch_trim_fastp,
             'vfdb_core'
         )
+
+        ch_versions = ch_versions.mix(
+            AR_RESFINDER.out.versions,
+            AR_PLASMIDFINDER.out.versions,
+            AR_CARD.out.versions,
+            AR_VFDB.out.versions
+        )
     }
     // BUSQUEDA DE GENES DE RESISTENCIA/VIRULENCIA EN ENSAMBLADOS
     // MODULE: Run Multiples databases Abricate
@@ -161,6 +179,7 @@ workflow STAPHYLORES {
             ch_assembly_read,
             "staph"
             )
+        ch_versions = ch_versions.mix(AB_STAPH.out.versions)
         }
 
         AB_VFDB (
@@ -186,22 +205,29 @@ workflow STAPHYLORES {
             'tsv',
             ''
         )
+
+        ch_versions = ch_versions.mix(
+            AB_VFDB.out.versions,
+            AB_RESFINDER.out.versions,
+            STARAMR_SEARCH.out.versions.first(),
+            SUMMARY_STARAMR.out.versions
+        )
     }
 
     // BUSQUEDA DE GENOMA DE REFERENCIA
     // MODULE: Run Mash Screen
     //
-    if (params.phylogeny) {
+    // El estudio filogenético parte de los ensamblados, por lo que requiere
+    // Unicycler. La combinación --phylogeny con --skip_unicycler se rechaza en
+    // validateInputParameters().
+    if (params.phylogeny && !params.skip_unicycler) {
         MASH_SCREEN (
             ch_assembly_read,
             params.mash_reference
             )
-
+        ch_versions = ch_versions.mix(MASH_SCREEN.out.versions.first())
 
         ch_mash        = MASH_SCREEN.out.screen
-            ch_mash
-                .collect{ it[1] }
-                .set { ch_to_genome }
 
         GENOME_COMPLETE_MATCH (
             ch_mash
@@ -235,16 +261,8 @@ workflow STAPHYLORES {
             ch_refseq
                 .collect{ it[1] }
                 .set { ch_to_snippy }
+        ch_versions         = ch_versions.mix(NCBIGENOMEDOWNLOAD.out.versions)
 
-    /*
-        // ESTUDIO DE DISTANCIAS SEGÚN EL GENOMA DE REFERENCIA
-        // MODULE: Run Mash Dist
-        //
-        MASH_DIST (
-            ch_assembly_read,
-            params.mash_reference
-        )
-    */
         // ESTUDIO DE FILOGENIA
         // MODULE: Run Snippy
         //
@@ -252,6 +270,7 @@ workflow STAPHYLORES {
             ch_trim_fastp,
             ch_to_snippy
         )
+        ch_versions = ch_versions.mix(SNIPPY_RUN.out.versions.first())
 
         // PREPARACION DE CHANNELS
         SNIPPY_RUN.out.vcf.collect{meta, vcf -> vcf}.map{ vcf -> [[id:'snp-core'], vcf]}.set{ ch_merge_vcf }
@@ -265,6 +284,8 @@ workflow STAPHYLORES {
             ch_snippy_core,
             ch_to_snippy
         )
+        ch_versions = ch_versions.mix(SNIPPY_CORE.out.versions)
+
         ch_iqtree        = SNIPPY_CORE.out.aln
             ch_iqtree
                 .collect{ it[1] }
@@ -277,9 +298,10 @@ workflow STAPHYLORES {
             ch_iqtree,
             []
         )
+        ch_versions = ch_versions.mix(IQTREE.out.versions)
 
         // ESTUDIO DE DISTANCIAS ENTRE ENSAMBLADOS
-        // MODULE: IQTree
+        // MODULE: Mashtree
         //
         ch_assembly_read
             .collect{ it[1] }
@@ -289,6 +311,7 @@ workflow STAPHYLORES {
         MASHTREE (
             ch_to_mashtree
         )
+        ch_versions = ch_versions.mix(MASHTREE.out.versions)
 
         // ESTUDIO DE FILOGENIA MEDIANTE SNP
         // MODULE: Gubbins
@@ -297,6 +320,7 @@ workflow STAPHYLORES {
                 GUBBINS(
                     ch_to_gubbins
                     )
+                ch_versions = ch_versions.mix(GUBBINS.out.versions)
         }
     }
     // ESTUDIO MLST PARA STAPHYLOCOCCUS AUREUS
@@ -306,6 +330,7 @@ workflow STAPHYLORES {
         M_TYPING (
             ch_assembly_read
         )
+        ch_versions = ch_versions.mix(M_TYPING.out.versions)
     }
     //
     // Collate and save software versions
@@ -330,9 +355,8 @@ workflow STAPHYLORES {
         ch_multiqc_files                      = ch_multiqc_files.mix(ch_fastqc_raw_multiqc.collect{it[1]}.ifEmpty([]))
         ch_multiqc_files                      = ch_multiqc_files.mix(ch_fastqc_trim_multiqc.collect{it[1]}.ifEmpty([]))
         ch_multiqc_files                      = ch_multiqc_files.mix(ch_trim_json_multiqc.collect{it[1]}.ifEmpty([]))
-        if ( !params.skip_unicycler ) {
-            ch_multiqc_files                      = ch_multiqc_files.mix(ch_quast_multiqc.collect{it[1]}.ifEmpty([]))
-        }
+        ch_multiqc_files                      = ch_multiqc_files.mix(ch_quast_multiqc.collect{it[1]}.ifEmpty([]))
+        ch_multiqc_files                      = ch_multiqc_files.mix(ch_prokka_multiqc.collect{it[1]}.ifEmpty([]))
 
         MULTIQC (
             ch_multiqc_files.collect(),
@@ -348,7 +372,7 @@ workflow STAPHYLORES {
 }
 
 /*
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     THE END
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */

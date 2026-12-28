@@ -1,6 +1,6 @@
 {
     "$schema": "http://json-schema.org/draft-07/schema",
-    "$id": "https://raw.githubusercontent.com/nf-core/resvirpredictor/master/nextflow_schema.json",
+    "$id": "https://raw.githubusercontent.com/VictorPizarroR/StaPhyloRes/master/nextflow_schema.json",
     "title": "StaPhyloRes pipeline parameters",
     "description": "Pipeline para la detección de genes de resistencia a antibióticos, virulencia, tipificación molecular, análisis filogenético y predicción fenotípica de sensibilidad antibiótica en cepas de Staphylococcus aureus.",
     "type": "object",
@@ -10,7 +10,10 @@
             "type": "object",
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
-            "required": ["input", "outdir"],
+            "required": [
+                "input",
+                "outdir"
+            ],
             "properties": {
                 "input": {
                     "type": "string",
@@ -20,7 +23,7 @@
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
                     "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row. See [usage docs](https://nf-co.re/resvirpredictor/usage#samplesheet-input).",
+                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row. See [usage docs](https://github.com/VictorPizarroR/StaPhyloRes/blob/master/docs/usage.md#samplesheet-input).",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "outdir": {
@@ -30,11 +33,11 @@
                     "fa_icon": "fas fa-folder-open"
                 },
                 "ariba_db_dir": {
-                "type": "string",
-                "format": "directory-path",
-                "description": "Path to the local directory containing pre-downloaded ARIBA database tarballs.",
-                "help_text": "Provide the absolute path to a folder holding prepared archives named exactly as 'vfdb_core.tar.gz', 'card.tar.gz', 'resfinder.tar.gz', and 'plasmidfinder.tar.gz' to bypass online steps.",
-                "fa_icon": "fas fa-folder"
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "Path to the local directory containing pre-downloaded ARIBA database tarballs.",
+                    "help_text": "Provide the absolute path to a folder holding prepared archives named exactly as 'vfdb_core.tar.gz', 'card.tar.gz', 'resfinder.tar.gz', and 'plasmidfinder.tar.gz' to bypass online steps.",
+                    "fa_icon": "fas fa-folder"
                 },
                 "abricate_db": {
                     "type": "boolean",
@@ -216,7 +219,14 @@
                     "description": "Method used to save pipeline results to output directory.",
                     "help_text": "The Nextflow `publishDir` option specifies which intermediate files should be saved to the output directory. This option tells the pipeline what method should be used to move these files. See [Nextflow docs](https://www.nextflow.io/docs/latest/process.html#publishdir) for details.",
                     "fa_icon": "fas fa-copy",
-                    "enum": ["symlink", "rellink", "link", "copy", "copyNoFollow", "move"],
+                    "enum": [
+                        "symlink",
+                        "rellink",
+                        "link",
+                        "copy",
+                        "copyNoFollow",
+                        "move"
+                    ],
                     "hidden": true
                 },
                 "email_on_fail": {
@@ -244,6 +254,13 @@
                 "monochrome_logs": {
                     "type": "boolean",
                     "description": "Do not use coloured log outputs.",
+                    "fa_icon": "fas fa-palette",
+                    "hidden": true
+                },
+                "monochromeLogs": {
+                    "type": "boolean",
+                    "description": "Do not use coloured log outputs in the nf-validation plugin.",
+                    "help_text": "El plugin nf-validation lee este parámetro (en camelCase) para decidir si colorea su propia salida. Mantenerlo definido evita el aviso 'Access to undefined parameter `monochromeLogs`'.",
                     "fa_icon": "fas fa-palette",
                     "hidden": true
                 },

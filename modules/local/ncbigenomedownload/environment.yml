@@ -1,0 +1,6 @@
+name: ncbigenomedownload
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - bioconda::ncbi-genome-download=0.3.3

@@ -19,20 +19,11 @@ include { STAPHYLORES  } from './workflows/staphylores'
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_staphylores_pipeline'
 include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_staphylores_pipeline'
 
-include { getGenomeAttribute      } from './subworkflows/local/utils_nfcore_staphylores_pipeline'
-
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     NAMED WORKFLOWS FOR PIPELINE
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
-// Clean up any residual lock file from previous runs
-def lockFile = "${baseDir}/.nextflow/cache/${workflow.sessionId}/db/LOCK"
-if (file(lockFile).exists()) {
-    println "Cleaning up old lock file: ${lockFile}"
-    file(lockFile).delete()
-}
-
 //
 // WORKFLOW: Run main analysis pipeline depending on type of input
 //

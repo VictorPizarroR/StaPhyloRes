@@ -1,0 +1,6 @@
+name: ariba_getref
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - bioconda::ariba=2.14.6

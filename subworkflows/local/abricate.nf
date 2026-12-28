@@ -8,8 +8,8 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { ABRICATE_RUN                                 } from '../../modules/nf-core/abricate/run/main'
-include { CSVTK_CONCAT as SUMMARY_REPORT               } from '../../modules/nf-core/csvtk/concat/main'
+include { ABRICATE_RUN                                 } from '../../modules/local/abricate/run/main'
+include { CSVTK_CONCAT as SUMMARY_REPORT               } from '../../modules/local/csvtk/concat/main'
 
 /*
 ========================================================================================
@@ -35,4 +35,13 @@ workflow ABRICATE {
     //RUN SUMMARY CSVTK
     SUMMARY_REPORT(ch_merge_summary, 'tsv', 'tsv', '--lazy-quotes')
 
+    ch_versions = ch_versions.mix(
+        ABRICATE_RUN.out.versions.first(),
+        SUMMARY_REPORT.out.versions
+    )
+
+    emit:
+    report   = ABRICATE_RUN.out.report    // channel: [ val(meta), path(txt) ]
+    summary  = SUMMARY_REPORT.out.csv     // channel: [ val(meta), path(tsv) ]
+    versions = ch_versions                // channel: [ path(versions.yml) ]
 }

@@ -1,0 +1,9 @@
+name: staramr_search
+
+channels:
+  - conda-forge
+  - bioconda
+
+dependencies:
+  - bioconda::mlst=2.23.0
+  - bioconda::staramr=0.10.0

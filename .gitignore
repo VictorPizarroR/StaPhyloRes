@@ -6,3 +6,6 @@ results/
 testing/
 testing*
 *.pyc
+
+# Windows Alternate Data Streams
+*:Zone.Identifier

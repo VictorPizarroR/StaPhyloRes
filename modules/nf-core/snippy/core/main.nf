@@ -1,11 +1,11 @@
 process SNIPPY_CORE {
     tag "$meta.id"
-    label 'process_low'
+    label 'process_medium'
 
     conda "${moduleDir}/environment.yml"
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
         'https://depot.galaxyproject.org/singularity/snippy:4.6.0--hdfd78af_2':
-        'staphb/snippy:4.6.0-SC2' }"
+        'biocontainers/snippy:4.6.0--hdfd78af_2' }"
 
     input:
     tuple val(meta), path(vcf), path(aligned_fa)
